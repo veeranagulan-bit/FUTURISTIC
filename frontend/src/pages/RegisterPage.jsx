@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { UserPlus } from 'lucide-react';
+import { UserPlus, Server } from 'lucide-react';
 import BloodAnimationBackground from '../animations/BloodAnimationBackground';
 import { useAuth } from '../context/AuthContext';
+import { getBackendBaseUrl } from '../services/api';
 
 const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
@@ -26,6 +27,14 @@ export default function RegisterPage() {
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showServerConfig, setShowServerConfig] = useState(false);
+  const [serverUrl, setServerUrl] = useState(() => getBackendBaseUrl() || 'http://192.168.1.10:5000');
+
+  const saveServerUrl = () => {
+    localStorage.setItem('bc_server_url', serverUrl.trim());
+    setShowServerConfig(false);
+    setError('');
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -197,6 +206,34 @@ export default function RegisterPage() {
             Sign in
           </Link>
         </p>
+
+        <div className="mt-4 pt-3 border-t border-white/10 text-center">
+          <button
+            type="button"
+            onClick={() => setShowServerConfig(!showServerConfig)}
+            className="inline-flex items-center gap-1.5 text-[11px] text-slate-400 hover:text-white"
+          >
+            <Server className="h-3 w-3" /> Server: {getBackendBaseUrl() || 'Default Proxy'}
+          </button>
+          {showServerConfig && (
+            <div className="mt-2 flex gap-2">
+              <input
+                type="url"
+                value={serverUrl}
+                onChange={(e) => setServerUrl(e.target.value)}
+                placeholder="http://192.168.1.10:5000"
+                className="flex-1 rounded-lg bg-white/10 border border-white/15 px-2.5 py-1.5 text-xs text-white"
+              />
+              <button
+                type="button"
+                onClick={saveServerUrl}
+                className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white"
+              >
+                Save
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </BloodAnimationBackground>
   );

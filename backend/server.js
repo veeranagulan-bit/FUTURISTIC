@@ -25,16 +25,31 @@ import adminRoutes from './routes/adminRoutes.js';
 const app = express();
 const server = http.createServer(app);
 
-const allowedOrigin = process.env.CLIENT_URL || 'http://localhost:5173';
+const allowedOrigins = [
+  process.env.CLIENT_URL || 'http://localhost:5173',
+  'http://localhost:5173',
+  'http://192.168.1.10:5173',
+  'http://localhost',
+  'https://localhost',
+  'capacitor://localhost',
+];
+const corsOptions = {
+  origin: (origin, cb) => {
+    if (!origin || allowedOrigins.includes(origin)) return cb(null, true);
+    return cb(null, true); // Allow mobile APK / dynamic LAN origins
+  },
+  credentials: true,
+};
+
 const io = new SocketIOServer(server, {
-  cors: { origin: allowedOrigin, credentials: true },
+  cors: corsOptions,
 });
 app.set('io', io);
 setupSocketIO(io);
 
 // Security & Middleware
 app.use(helmet({ crossOriginResourcePolicy: false }));
-app.use(cors({ origin: allowedOrigin, credentials: true }));
+app.use(cors(corsOptions));
 app.use(express.json({ limit: '2mb' }));
 app.use(morgan('dev'));
 

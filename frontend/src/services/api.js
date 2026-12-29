@@ -1,13 +1,26 @@
 import axios from 'axios';
+import { Capacitor } from '@capacitor/core';
 
-const API_URL = import.meta.env.VITE_API_URL || '/api';
+export function getBackendBaseUrl() {
+  const saved = localStorage.getItem('bc_server_url');
+  if (saved) return saved.replace(/\/+$/, '');
+  if (import.meta.env.VITE_API_URL) {
+    return import.meta.env.VITE_API_URL.replace(/\/api\/?$/, '');
+  }
+  if (Capacitor.isNativePlatform()) {
+    return 'http://192.168.1.10:5000';
+  }
+  return '';
+}
 
 const api = axios.create({
-  baseURL: API_URL,
   headers: { 'Content-Type': 'application/json' },
 });
 
 api.interceptors.request.use((config) => {
+  const base = getBackendBaseUrl();
+  config.baseURL = base ? `${base}/api` : '/api';
+
   const token = sessionStorage.getItem('bc_token') || localStorage.getItem('bc_token');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
