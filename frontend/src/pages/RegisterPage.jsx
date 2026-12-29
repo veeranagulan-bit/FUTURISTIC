@@ -44,7 +44,7 @@ export default function RegisterPage() {
       const user = await register(form);
       navigate(`/dashboard/${user.role}`);
     } catch (err) {
-      setError(err.response?.data?.message || 'Registration failed');
+      setError(err.response?.data?.message || `Network/Server error: ${err.message}`);
     } finally {
       setLoading(false);
     }

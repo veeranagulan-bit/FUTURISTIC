@@ -37,7 +37,7 @@ export default function LoginPage() {
       const user = await login(email, password);
       navigate(`/dashboard/${user.role}`);
     } catch (err) {
-      setError(err.response?.data?.message || 'Login failed');
+      setError(err.response?.data?.message || `Network/Server error: ${err.message}`);
     } finally {
       setLoading(false);
     }
