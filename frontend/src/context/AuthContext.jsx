@@ -48,6 +48,7 @@ export function AuthProvider({ children }) {
     localStorage.setItem('bc_token', token);
     setUser(newUser);
     connectSocket(token);
+    initNativePush(newUser);
     return newUser;
   };
 

@@ -20,6 +20,8 @@ import LiveMap from '../components/LiveMap';
 import api from '../services/api';
 import { getSocket } from '../services/socket';
 import { useAuth } from '../context/AuthContext';
+import { Capacitor } from '@capacitor/core';
+import { initNativePush, requestCallOverlayPermission } from '../utils/nativePush';
 
 const NAV_ITEMS = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
@@ -78,6 +80,7 @@ export default function DonorDashboard() {
     if (!donor) return;
     const res = await api.patch('/donors/availability', { availability: !donor.availability });
     setDonor(res.data.donor);
+    initNativePush(user, res.data.donor.availability);
     setToast(`Availability updated to ${res.data.donor.availability ? 'Available' : 'Unavailable'}`);
   };
 
@@ -172,6 +175,27 @@ export default function DonorDashboard() {
               {donor?.locationConsent ? 'Location Sharing: ON' : 'Location Sharing: OFF'}
             </button>
           </div>
+
+          {Capacitor.isNativePlatform() && (
+            <div className="rounded-card bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/60 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="font-bold text-sm text-[#C62828] dark:text-red-300">
+                  Background Phone-Call Ringtone Alerts
+                </h2>
+                <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+                  Allow “Display over other apps” so incoming matching requests ring with your
+                  phone’s default ringtone even while you are using other apps.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={requestCallOverlayPermission}
+                className="shrink-0 rounded-xl bg-[#C62828] px-4 py-2 text-xs font-bold text-white"
+              >
+                Grant Overlay Permission
+              </button>
+            </div>
+          )}
         </div>
       )}
 
