@@ -29,12 +29,19 @@ jobs:
             yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
           fi
 
-      - name: Install frontend dependencies & build
+      - name: Install frontend dependencies
         working-directory: frontend
         run: |
+          rm -f package-lock.json
           npm install
-          npm run build
-          npx cap sync android
+
+      - name: Build Vite web bundle
+        working-directory: frontend
+        run: npm run build
+
+      - name: Sync Capacitor Android
+        working-directory: frontend
+        run: npx cap sync android
 
       - name: Build Debug APK
         working-directory: frontend/android
