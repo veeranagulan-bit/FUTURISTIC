@@ -1,0 +1,81 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: 'Inter', 'Manrope', system-ui, -apple-system, sans-serif;
+  }
+
+  .dark {
+    color-scheme: dark;
+  }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(198, 40, 40, 0.35);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(198, 40, 40, 0.65);
+}
+
+/* Glassmorphism utilities */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+}
+
+.dark .glass-panel {
+  background: rgba(17, 21, 29, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.glass-dark {
+  background: rgba(17, 21, 29, 0.68);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+/* Blood gradient backgrounds */
+.bg-blood-hero {
+  background: radial-gradient(circle at 80% 15%, rgba(160, 227, 238, 0.14), transparent 45%),
+    radial-gradient(circle at 15% 80%, rgba(237, 24, 52, 0.22), transparent 50%),
+    linear-gradient(135deg, #11151d 0%, #1a0b10 55%, #11151d 100%);
+}
+
+/* Leaflet container z-index fix */
+.leaflet-container {
+  z-index: 1 !important;
+  font-family: 'Inter', system-ui, sans-serif;
+}
+
+/* Spectrum bar animation inspired by blood-lab.html */
+@keyframes spectrumPulse {
+  0%, 100% {
+    transform: scaleY(0.35);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+.spectrum-bar {
+  animation: spectrumPulse var(--bar-duration, 3.8s) ease-in-out infinite;
+  animation-delay: var(--bar-delay, 0s);
+  transform-origin: bottom;
+}
