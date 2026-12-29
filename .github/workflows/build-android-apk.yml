@@ -39,15 +39,19 @@ jobs:
         working-directory: frontend
         run: npm run build
 
-      - name: Copy Web Bundle to Capacitor Android
+      - name: Copy Web Bundle to Android Assets
         working-directory: frontend
-        run: npx cap copy android
+        run: |
+          rm -rf android/app/src/main/assets/public
+          mkdir -p android/app/src/main/assets/public
+          cp -r dist/* android/app/src/main/assets/public/
+          cp capacitor.config.json android/app/src/main/assets/capacitor.config.json
 
       - name: Build Debug APK
         working-directory: frontend/android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --no-daemon
 
       - name: Upload BloodConnect APK
         uses: actions/upload-artifact@v4
