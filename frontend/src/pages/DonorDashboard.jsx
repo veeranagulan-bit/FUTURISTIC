@@ -78,17 +78,25 @@ export default function DonorDashboard() {
 
   const toggleAvailability = async () => {
     if (!donor) return;
-    const res = await api.patch('/donors/availability', { availability: !donor.availability });
-    setDonor(res.data.donor);
-    initNativePush(user, res.data.donor.availability);
-    setToast(`Availability updated to ${res.data.donor.availability ? 'Available' : 'Unavailable'}`);
+    try {
+      const res = await api.patch('/donors/availability', { availability: !donor.availability });
+      setDonor(res.data.donor);
+      initNativePush(user, res.data.donor.availability);
+      setToast(`Availability updated to ${res.data.donor.availability ? 'Available' : 'Unavailable'}`);
+    } catch (err) {
+      setToast(err.response?.data?.message || `Could not update availability: ${err.message}`);
+    }
   };
 
   const toggleLocationConsent = async () => {
     if (!donor) return;
-    const res = await api.patch('/donors/profile', { locationConsent: !donor.locationConsent });
-    setDonor(res.data.donor);
-    setToast(`Location sharing ${res.data.donor.locationConsent ? 'enabled' : 'disabled'}`);
+    try {
+      const res = await api.patch('/donors/profile', { locationConsent: !donor.locationConsent });
+      setDonor(res.data.donor);
+      setToast(`Location sharing ${res.data.donor.locationConsent ? 'enabled' : 'disabled'}`);
+    } catch (err) {
+      setToast(err.response?.data?.message || `Could not update location consent: ${err.message}`);
+    }
   };
 
   const handleConfirmAccept = async (payload) => {
@@ -98,15 +106,21 @@ export default function DonorDashboard() {
       setSelectedRequest(null);
       setToast(`Response sent! Hospital & requester notified with your ${payload.etaMinutes}-min ETA.`);
       loadAll();
+    } catch (err) {
+      setToast(err.response?.data?.message || `Accept failed: ${err.message}`);
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleDecline = async (requestId) => {
-    await api.post('/responses', { requestId, response: 'declined' });
-    setToast('Request declined. You will not receive further alerts for this request.');
-    loadAll();
+    try {
+      await api.post('/responses', { requestId, response: 'declined' });
+      setToast('Request declined. You will not receive further alerts for this request.');
+      loadAll();
+    } catch (err) {
+      setToast(err.response?.data?.message || `Decline failed: ${err.message}`);
+    }
   };
 
   return (
