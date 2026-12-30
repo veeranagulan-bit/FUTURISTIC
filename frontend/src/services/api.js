@@ -8,7 +8,7 @@ export function getBackendBaseUrl() {
     return import.meta.env.VITE_API_URL.replace(/\/api\/?$/, '');
   }
   if (Capacitor.isNativePlatform()) {
-    return 'http://192.168.1.10:5173';
+    return 'https://futuristic-btno.onrender.com';
   }
   return '';
 }
