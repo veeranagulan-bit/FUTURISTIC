@@ -495,6 +495,11 @@ export const submitDonorResponse = async (req, res, next) => {
           : donor.location?.coordinates || null
         : null;
 
+    if (sharedCoords && Array.isArray(donorCoordinates) && donorCoordinates.length === 2) {
+      donor.location = { type: 'Point', coordinates: sharedCoords };
+      await donor.save();
+    }
+
     const distanceKm = calculateDistanceKm(
       request.hospitalLocation?.coordinates,
       sharedCoords || donor.location?.coordinates

@@ -23,7 +23,7 @@ export const register = async (req, res, next) => {
       role = 'donor',
       bloodGroup = '',
       locationName = '',
-      coordinates = [77.5946, 12.9716],
+      coordinates = [76.9558, 11.0168],
       hospitalName = '',
       hospitalAddress = '',
       licenseNumber = '',

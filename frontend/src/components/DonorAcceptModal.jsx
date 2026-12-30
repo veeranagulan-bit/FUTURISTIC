@@ -1,44 +1,80 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Clock, MapPin, ShieldCheck, X } from 'lucide-react';
+import { Capacitor } from '@capacitor/core';
+import { Geolocation } from '@capacitor/geolocation';
+
+async function getAccurateCoordinates() {
+  if (Capacitor.isNativePlatform()) {
+    try {
+      const perm = await Geolocation.requestPermissions();
+      if (perm.location === 'granted' || perm.coarseLocation === 'granted') {
+        const pos = await Geolocation.getCurrentPosition({
+          enableHighAccuracy: true,
+          timeout: 10000,
+        });
+        return [pos.coords.longitude, pos.coords.latitude];
+      }
+    } catch {
+      // Fallback to browser geolocation below
+    }
+  }
+
+  return new Promise((resolve) => {
+    if (!navigator.geolocation) return resolve(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => resolve([pos.coords.longitude, pos.coords.latitude]),
+      () => resolve(null),
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    );
+  });
+}
 
 /**
  * Modal shown when a donor clicks ACCEPT on an emergency blood request.
- * Captures ETA (minutes) and explicit location-sharing consent as requested.
+ * Auto-captures live high-accuracy GPS when location sharing is enabled.
  */
 export default function DonorAcceptModal({ request, onClose, onConfirm, submitting }) {
   const [etaMinutes, setEtaMinutes] = useState(20);
   const [shareLocation, setShareLocation] = useState(true);
   const [donorCoordinates, setDonorCoordinates] = useState(null);
   const [gpsStatus, setGpsStatus] = useState('');
+  const [capturingGps, setCapturingGps] = useState(false);
   const [notes, setNotes] = useState('');
+
+  const captureGps = async () => {
+    setCapturingGps(true);
+    setGpsStatus('Capturing live GPS…');
+    const coords = await getAccurateCoordinates();
+    setCapturingGps(false);
+    if (coords) {
+      setDonorCoordinates(coords);
+      setGpsStatus(`Live GPS captured (${coords[1].toFixed(4)}, ${coords[0].toFixed(4)}) ✓`);
+      return coords;
+    }
+    setGpsStatus('GPS unavailable — using registered area');
+    return null;
+  };
+
+  useEffect(() => {
+    if (request && shareLocation) {
+      captureGps();
+    }
+  }, [request?._id]);
 
   if (!request) return null;
 
-  const captureGps = () => {
-    if (!navigator.geolocation) {
-      setGpsStatus('GPS not supported on this device');
-      return;
-    }
-    setGpsStatus('Capturing GPS…');
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setDonorCoordinates([pos.coords.longitude, pos.coords.latitude]);
-        setGpsStatus('Live GPS location captured ✓');
-      },
-      () => {
-        setGpsStatus('Using registered area location');
-      }
-    );
-  };
-
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    let finalCoords = donorCoordinates;
+    if (shareLocation && !finalCoords) {
+      finalCoords = await captureGps();
+    }
     onConfirm({
       requestId: request._id,
       response: 'accepted',
       etaMinutes: Number(etaMinutes),
       shareLocationForRequest: shareLocation,
-      donorCoordinates: shareLocation ? donorCoordinates : null,
+      donorCoordinates: shareLocation ? finalCoords : null,
       notes,
     });
   };
@@ -106,27 +142,33 @@ export default function DonorAcceptModal({ request, onClose, onConfirm, submitti
               <input
                 type="checkbox"
                 checked={shareLocation}
-                onChange={(e) => setShareLocation(e.target.checked)}
+                onChange={(e) => {
+                  setShareLocation(e.target.checked);
+                  if (e.target.checked) captureGps();
+                }}
                 className="mt-1 h-4 w-4 rounded accent-[#C62828]"
               />
               <div>
                 <span className="flex items-center gap-1.5 text-sm font-semibold text-slate-800 dark:text-slate-100">
                   <MapPin className="h-4 w-4 text-emerald-600" />
-                  Share location for this coordination
+                  Share live GPS location for this coordination
                 </span>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Allows the patient &amp; hospital to see where you are coming from and your live ETA.
+                  Allows the patient &amp; hospital to see your exact arrival location and ETA.
                 </p>
                 {shareLocation && (
-                  <div className="mt-2 flex items-center gap-2">
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       onClick={captureGps}
-                      className="rounded-lg bg-emerald-600 text-white px-2.5 py-1 text-[11px] font-bold hover:bg-emerald-500"
+                      disabled={capturingGps}
+                      className="rounded-lg bg-emerald-600 text-white px-2.5 py-1 text-[11px] font-bold hover:bg-emerald-500 disabled:opacity-60"
                     >
-                      Share My Live GPS
+                      {capturingGps ? 'Locating…' : 'Refresh Live GPS'}
                     </button>
-                    {gpsStatus && <span className="text-[11px] text-emerald-600 font-semibold">{gpsStatus}</span>}
+                    {gpsStatus && (
+                      <span className="text-[11px] text-emerald-600 font-semibold">{gpsStatus}</span>
+                    )}
                   </div>
                 )}
               </div>
@@ -141,7 +183,7 @@ export default function DonorAcceptModal({ request, onClose, onConfirm, submitti
               type="text"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="e.g., Leaving from Indiranagar now"
+              placeholder="e.g., Leaving from Gandhipuram now"
               className="w-full rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-white/5 px-3 py-2 text-sm"
             />
           </div>
@@ -164,10 +206,10 @@ export default function DonorAcceptModal({ request, onClose, onConfirm, submitti
             </button>
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || capturingGps}
               className="flex-1 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white py-2.5 text-sm font-bold disabled:opacity-60"
             >
-              {submitting ? 'Confirming…' : 'Confirm & Send ETA'}
+              {submitting ? 'Confirming…' : capturingGps ? 'Getting GPS…' : 'Confirm & Send ETA'}
             </button>
           </div>
         </form>
